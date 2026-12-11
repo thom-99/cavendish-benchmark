@@ -30,3 +30,6 @@ r-patchwork = "*"
 
 [pypi-dependencies]
 insvert = { git = "https://github.com/thom-99/inSVert.git" }
+
+[tasks]
+reproduce = { cmd = "bash scripts/reproduce.sh", description = "Run the Cavendish benchmark and generate its result plots in a fresh directory" }

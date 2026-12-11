@@ -60,6 +60,18 @@ All callers have their lowest recall for variants at 1/3 dosage. dysgu detects
 cuteSV. At 2/3 and 3/3 dosage, Sniffles has the highest recall: 93.9% and
 97.7%, respectively, versus 89.6% and 96.2% for dysgu.
 
+## Start-coordinate agreement among matched variants
+
+![Cumulative start-coordinate agreement among matched variants under both matching rules](results/report/plots/breakpoint_accuracy.png)
+
+The curves show the percentage of matched calls whose start coordinates fall
+within a given distance of the truth. Under primary matching, 98.8–99.9% of
+matches were within 10 bp across the three callers. Under DUP–INS matching,
+dysgu fell from 99.9% to 82.6%. Of its 599 matches beyond 10 bp, 597 paired a
+truth duplication with a called insertion. A tandem duplication can be recorded
+at the start of the copied segment as a DUP or at the boundary where the extra
+copy was added as an INS, producing a coordinate shift between representations.
+
 ## take-aways
 
 For this simulated dataset, use Sniffles when it is important to distinguish
@@ -68,9 +80,74 @@ dysgu is a strong option: it has slightly higher overall precision and F1,
 and better recall for variants carried by one of the three haplotypes. Sniffles
 has marginally higher overall recall and performs best at the higher dosages.
 
+It must be noted however that treating DUP and INS as sequence gain also increases apparent start-coordinate
+errors through representation differences, especially so for dysgu, which benefitted
+most from this variant representation. 
+
 ## limitations
 - The consolidate these findings, it would be a good practice to run multiple simulations with different random seeds, which here was not performed due to limited computational resources.
 - In this workflow, ONT reads were simulated with pbsim3. A more accurate read simulation can be performed with tools such as Badread, which can model also glitches and chimeras, but are significantly slower and computationally heavier.
+
+## Reproduce the benchmark with Pixi
+
+### Download the BXJ1 reference
+
+The benchmark uses BXJ1, one of the three haplotypes of triploid Cavendish
+banana cultivar Baxijiao assembled by Huang et al. (2023), *Horticulture
+Research* 10(9), uhad153. [Paper](https://doi.org/10.1093/hr/uhad153) ·
+[NCBI BioProject PRJNA957115](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA957115)
+
+From the repository root, use Bash to download the RefSeq assembly
+`GCF_036884655.1` and extract the 11 BXJ1 chromosomes. The benchmark uses
+accessions `NC_088327.1` through `NC_088337.1`, renamed in that order to
+`BXJ1-1` through `BXJ1-11`.
+
+```bash
+(
+  set -euo pipefail
+  mkdir -p data/input
+  work=$(mktemp -d data/input/bxj1.XXXXXX)
+  trap 'rm -r -- "$work"' EXIT
+
+  assembly=GCF_036884655.1_Cavendish_Baxijiao_AAA
+  curl -fL "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/036/884/655/$assembly/${assembly}_genomic.fna.gz" \
+    -o "$work/assembly.fa.gz"
+  gzip -dc "$work/assembly.fa.gz" > "$work/assembly.fa"
+
+  # Request the chromosomes in order and match the original 80-base wrapping.
+  chromosomes=()
+  for accession in {088327..088337}; do
+    chromosomes+=("NC_${accession}.1")
+  done
+  pixi run --locked samtools faidx -n 80 "$work/assembly.fa" "${chromosomes[@]}" \
+    | awk '/^>/ {print ">BXJ1-" ++chromosome; next} {print}' \
+    > "$work/BXJ1.fa"
+
+  # Check that the output matches the reference used for this benchmark.
+  printf '%s  %s\n' \
+    8e9f02972053555563618e69b803fa866b4eddcd627efb91ea2ff08a2a8e0c9d \
+    "$work/BXJ1.fa" | sha256sum -c -
+  mv "$work/BXJ1.fa" data/input/cavendish_baxijiao_BXJ1.fa
+)
+```
+
+### Run the benchmark
+
+From the repository root, run:
+
+```bash
+pixi run --locked reproduce
+```
+
+Pixi uses the versions in `pixi.lock`. The task builds the FASTA index, uses
+the simulation settings in `config.yaml`, simulates the triploid genome
+and reads, maps the reads, runs all three callers, evaluates their calls with
+both Truvari matching rules, and exports the benchmark plots. Each attempt
+prints its own directory under `results/reproductions/`. Within it, find
+`results/report/metrics.tsv` and the PNGs in `results/report/plots/`.
+The intermediate genome, reads, and alignments took about 28 GB in the
+original run. Allow additional space for temporary files during read simulation
+and alignment sorting.
 
 # Full workflow
 
@@ -79,7 +156,7 @@ has marginally higher overall recall and performs best at the higher dosages.
 simulate the candidate set of SVs in the form of a VCF file
 ```bash
 pixi run --locked inSVert simulate \
-  data/input/config.yaml \
+  config.yaml \
   data/input/cavendish_baxijiao_BXJ1.fa \
   --seed 42 \
   --output data/simulated/requested.vcf

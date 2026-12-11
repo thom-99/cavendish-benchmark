@@ -1,0 +1,46 @@
+# Triploid Cavendish SV benchmark: 4,000 requested events on a 477 Mb assembly.
+genome:
+  ploidy: 3
+  # Gives ALT dosages 1, 2, and 3 approximately equal representation.
+  heterozygosity: 0.67
+
+variants:
+  INS:
+    count: 1000
+    distribution: normal
+    parameters:
+      median_length: 500
+      sigma: 500
+      min_length: 50
+      max_length: 10000
+
+  DEL:
+    count: 1000
+    distribution: normal
+    parameters:
+      median_length: 500
+      sigma: 500
+      min_length: 50
+      max_length: 10000
+
+  DUP:
+    count: 1000
+    distribution: normal
+    parameters:
+      median_length: 2000
+      sigma: 2000
+      min_length: 100
+      max_length: 20000
+    copy_number:
+      min: 2
+      max: 2
+      weights: [1]
+
+  INV:
+    count: 1000
+    distribution: normal
+    parameters:
+      median_length: 5000
+      sigma: 5000
+      min_length: 100
+      max_length: 50000

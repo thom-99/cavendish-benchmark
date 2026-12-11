@@ -1,3 +1,4 @@
+# Compare overall precision and recall across callers under both matching rules.
 library(ggplot2)
 
 # Primary matching keeps INS and DUP distinct.

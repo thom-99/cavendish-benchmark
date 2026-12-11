@@ -12,5 +12,7 @@ procedure.md
 .agents/
 .codex/
 
-
+tmp/
+results/reproductions/
 data/
+Thesis_Thomas_Di_Marzo/

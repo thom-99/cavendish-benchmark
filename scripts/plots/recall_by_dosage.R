@@ -1,3 +1,4 @@
+# Compare caller recall for truth variants carried on one, two, or three haplotypes.
 library(ggplot2)
 
 # Count ALT alleles in the truth genotypes, not the caller genotypes.
